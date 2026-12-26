@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="儿童友好型执行功能（EF）测评集成门户网站：整合 Flanker、Corsi、WCST、Go/No-Go 四项认知任务，支持平板触控、进度打卡与 CSV 导出。">
+  <title>小小脑力探险岛 · 儿童执行功能（EF）测评门户</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23FFE28A'/%3E%3Cpath d='M32 12l5.9 12.1 13.3 1.9-9.6 9.4 2.3 13.3L32 42.4l-11.9 6.3 2.3-13.3-9.6-9.4 13.3-1.9z' fill='%23FF9E2C' stroke='%23E07A00' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script src="tasks-config.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <!-- 背景装饰云朵与星星（纯 CSS / 轻量 SVG） -->
+  <div class="bg-decor" aria-hidden="true">
+    <span class="bg-blob bg-blob-1"></span>
+    <span class="bg-blob bg-blob-2"></span>
+    <span class="bg-blob bg-blob-3"></span>
+  </div>
+
+  <!-- 烟花彩带画布 -->
+  <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <div class="page-shell">
+    <!-- 顶部标题栏 -->
+    <header class="site-header">
+      <div class="brand-group">
+        <div class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 56 56" width="44" height="44">
+            <circle cx="28" cy="28" r="26" fill="#FFE699" />
+            <circle cx="28" cy="28" r="21" fill="#FFD166" />
+            <path d="M28 11l4.8 9.8 10.8 1.6-7.8 7.6 1.8 10.7L28 35.6l-9.6 5.1 1.8-10.7-7.8-7.6 10.8-1.6z" fill="#FFF9E6" stroke="#F08C00" stroke-width="2" stroke-linejoin="round" />
+            <circle cx="24" cy="27" r="1.8" fill="#6D4C2F" />
+            <circle cx="32" cy="27" r="1.8" fill="#6D4C2F" />
+            <path d="M25 31c1.6 1.8 4.4 1.8 6 0" fill="none" stroke="#6D4C2F" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 id="portalTitle">小小脑力探险岛</h1>
+          <p id="portalSubtitle">儿童执行功能（EF）测评门户</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="openHistoryBtn" class="ghost-pill-btn" aria-haspopup="dialog" aria-controls="historyModal">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+          <span>历史记录 (<span id="historyCount">0</span>)</span>
+        </button>
+
+        <button type="button" id="openSettingsBtn" class="icon-settings-btn" title="主试设置（临时修改游戏链接）" aria-label="主试设置" aria-haspopup="dialog" aria-controls="settingsModal">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          <span class="settings-label">主试设置</span>
+          <span id="overrideDot" class="override-dot" hidden title="当前已启用自定义链接"></span>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <!-- 被试信息登记栏 -->
+      <section class="panel subject-panel" aria-labelledby="subjectPanelTitle">
+        <div class="panel-header-row">
+          <div class="panel-title-wrap">
+            <span class="panel-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#E08A00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="5" width="20" height="14" rx="3" fill="#FFF3D1" />
+                <circle cx="8.5" cy="11.5" r="2.2" fill="#FFB703" stroke="#E08A00" stroke-width="1.6" />
+                <path d="M5.5 16c.8-1.4 2-2 3-2s2.2.6 3 2" stroke="#E08A00" stroke-width="1.6" />
+                <line x1="14" y1="10" x2="19" y2="10" stroke="#C47D00" />
+                <line x1="14" y1="14" x2="18" y2="14" stroke="#C47D00" />
+              </svg>
+            </span>
+            <h2 id="subjectPanelTitle">小朋友登记卡</h2>
+          </div>
+          <button type="button" id="switchChildBtn" class="switch-child-btn">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 3h5v5" />
+              <path d="M4 20 21 3" />
+              <path d="M21 16v5h-5" />
+              <path d="M15 15l6 6" />
+              <path d="M4 4l5 5" />
+            </svg>
+            <span>切换下一位小朋友</span>
+          </button>
+        </div>
+
+        <div class="subject-grid">
+          <div class="field-group field-id">
+            <label for="subjectIdInput">儿童编号 (Subject ID) <span class="req-mark">*</span></label>
+            <div class="input-with-btn">
+              <input type="text" id="subjectIdInput" placeholder="例如：EF-2026-001" autocomplete="off" spellcheck="false" required>
+              <button type="button" id="copyIdBtn" class="copy-id-btn" title="复制儿童编号，方便粘贴到游戏页面">
+                <span id="copyIdBtnText">一键复制编号</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="childNameInput">姓名 / 昵称 <span class="opt-tag">选填</span></label>
+            <input type="text" id="childNameInput" placeholder="例如：乐乐" autocomplete="off">
+          </div>
+
+          <div class="field-group">
+            <label for="experimenterInput">主试姓名 <span class="opt-tag">选填</span></label>
+            <input type="text" id="experimenterInput" placeholder="例如：张老师" autocomplete="off">
+          </div>
+
+          <div class="field-group">
+            <label for="testDateInput">测评日期</label>
+            <input type="date" id="testDateInput">
+          </div>
+        </div>
+      </section>
+
+      <!-- 总进度条与星星槽位 -->
+      <section class="panel progress-panel" aria-labelledby="progressHeading">
+        <div class="progress-top">
+          <div class="progress-title-area">
+            <h2 id="progressHeading" class="progress-headline">
+              已完成 <span id="completedCount" class="count-bubble">0</span> / <span id="totalCount">4</span> 个小游戏
+            </h2>
+            <p id="progressHint" class="progress-subhint">点开下面任意一张卡片，开始今天的脑力探险吧！</p>
+          </div>
+          <button type="button" id="openCertificateBtn" class="certificate-shortcut-btn" hidden>
+            <span>查看电子奖状 🏆</span>
+          </button>
+        </div>
+
+        <div class="progress-track-wrap">
+          <div class="progress-track" role="progressbar" aria-label="测评完成进度" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" id="progressBarTrack">
+            <div class="progress-fill" id="progressFill" style="width: 0%;"></div>
+          </div>
+          <div class="star-slots" id="starSlots" aria-label="任务星星进度"></div>
+        </div>
+      </section>
+
+      <!-- 4 张童趣任务大卡片 -->
+      <section class="tasks-section" aria-label="四个执行功能测评任务">
+        <div class="tasks-grid" id="tasksGrid"></div>
+      </section>
+
+      <!-- 主试工具栏 -->
+      <section class="panel toolbar-panel" aria-labelledby="toolbarHeading">
+        <div class="toolbar-row">
+          <div class="notes-group">
+            <label for="notesInput" id="toolbarHeading">主试备注（自动保存）</label>
+            <input type="text" id="notesInput" placeholder="记录儿童配合度、注意力情况、网络重测或异常说明……" autocomplete="off">
+          </div>
+
+          <div class="export-actions">
+            <button type="button" id="exportCurrentBtn" class="toolbar-btn toolbar-btn-primary">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span>导出当前被试 CSV</span>
+            </button>
+            <button type="button" id="exportAllBtn" class="toolbar-btn toolbar-btn-secondary">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="8" y1="13" x2="16" y2="13" />
+                <line x1="8" y1="17" x2="16" y2="17" />
+              </svg>
+              <span>导出全部历史记录 CSV</span>
+            </button>
+          </div>
+        </div>
+        <p class="toolbar-footnote">所有进度均自动保存在本机浏览器中（防误刷新丢失），导出 CSV 内含 UTF-8 BOM 头，Excel 直接打开中文不乱码。</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>底层认知任务托管于 psyexp.online · 本门户为纯前端静态页面，不向外部服务器上传儿童信息</p>
+    </footer>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- 弹窗 1：防误触确认打卡 / 通用确认弹窗 -->
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle" hidden>
+    <div class="modal-card modal-card-sm">
+      <div class="modal-icon" id="confirmModalIcon" aria-hidden="true">⭐</div>
+      <h3 id="confirmModalTitle" class="modal-title">确认操作</h3>
+      <p id="confirmModalDesc" class="modal-desc"></p>
+      <div id="confirmModalExtra" class="modal-extra"></div>
+      <div class="modal-actions" id="confirmModalActions"></div>
+    </div>
+  </div>
+
+  <!-- 弹窗 2：重新进入已完成任务选项 -->
+  <div id="reenterModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="reenterModalTitle" hidden>
+    <div class="modal-card modal-card-sm">
+      <div class="modal-icon" aria-hidden="true">↺</div>
+      <h3 id="reenterModalTitle" class="modal-title">重新进入任务</h3>
+      <p id="reenterModalDesc" class="modal-desc"></p>
+      <div class="modal-actions modal-actions-stack">
+        <button type="button" id="reenterOpenOnlyBtn" class="btn-modal-primary">仅打开页面（保留已完成记录）</button>
+        <button type="button" id="reenterResetBtn" class="btn-modal-warning">重新计时重测（重置为进行中）</button>
+        <button type="button" data-close-modal="reenterModal" class="btn-modal-ghost">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗 3：切换下一位小朋友 -->
+  <div id="switchChildModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="switchChildModalTitle" hidden>
+    <div class="modal-card modal-card-sm">
+      <div class="modal-icon" aria-hidden="true">🎒</div>
+      <h3 id="switchChildModalTitle" class="modal-title">准备切换下一位小朋友？</h3>
+      <p class="modal-desc">当前被试记录将被归档到本机「历史记录」中，页面任务状态会重置。</p>
+      <div id="switchChildSummary" class="summary-box"></div>
+      <div class="modal-actions modal-actions-stack">
+        <button type="button" id="switchExportFirstBtn" class="btn-modal-secondary">先导出当前被试 CSV</button>
+        <button type="button" id="switchConfirmBtn" class="btn-modal-primary">确认归档并切换下一位</button>
+        <button type="button" data-close-modal="switchChildModal" class="btn-modal-ghost">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗 4：通关祝贺 & 电子奖状 -->
+  <div id="celebrationModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="certTitle" hidden>
+    <div class="modal-card modal-card-cert">
+      <button type="button" class="modal-close-x" data-close-modal="celebrationModal" aria-label="关闭奖状弹窗">×</button>
+      <div class="certificate-sheet" id="certificateSheet">
+        <div class="cert-ribbon" aria-hidden="true">🎉 通关大胜利 🎉</div>
+        <div class="cert-medal" aria-hidden="true">
+          <svg viewBox="0 0 96 96" width="84" height="84">
+            <path d="M32 58 L24 90 L40 80 L48 92 L56 80 L72 90 L64 58 Z" fill="#FF7B89" />
+            <circle cx="48" cy="40" r="30" fill="#FFC83D" stroke="#F08C00" stroke-width="4" />
+            <circle cx="48" cy="40" r="23" fill="#FFE680" />
+            <path d="M48 22l5.4 11 12.1 1.7-8.7 8.5 2 12-10.8-5.7-10.8 5.7 2-12-8.7-8.5 12.1-1.7z" fill="#FF9E1B" />
+          </svg>
+        </div>
+        <h3 id="certTitle" class="cert-title">小小脑力探险家</h3>
+        <p class="cert-subtitle">荣誉电子奖状</p>
+        <p class="cert-body">
+          恭喜 <strong id="certChildLabel" class="cert-name">小勇士</strong><br>
+          顺利完成全部 4 项脑力大挑战！<br>
+          你真是个聪明又专注的小探险家！
+        </p>
+
+        <div class="cert-stars-grid" id="certStarsGrid"></div>
+
+        <div class="cert-meta">
+          <span>测评日期：<strong id="certDate">-</strong></span>
+          <span>总计用时：<strong id="certTotalDuration">-</strong></span>
+          <span id="certExperimenterWrap" hidden>主试：<strong id="certExperimenter">-</strong></span>
+        </div>
+      </div>
+
+      <div class="modal-actions cert-actions no-print">
+        <button type="button" id="certExportBtn" class="btn-modal-secondary">导出本次 CSV</button>
+        <button type="button" id="certPrintBtn" class="btn-modal-secondary">打印 / 保存奖状</button>
+        <button type="button" data-close-modal="celebrationModal" class="btn-modal-primary">太棒啦！关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗 5：主试设置（应急编辑 4 个链接） -->
+  <div id="settingsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle" hidden>
+    <div class="modal-card modal-card-md">
+      <button type="button" class="modal-close-x" data-close-modal="settingsModal" aria-label="关闭设置弹窗">×</button>
+      <h3 id="settingsModalTitle" class="modal-title">主试设置 · 应急链接管理</h3>
+      <p class="modal-desc">可在此临时修改 4 个任务的跳转链接（仅保存在当前浏览器的 <code>localStorage</code>）。如需永久修改，请编辑 <code>tasks-config.js</code>。</p>
+      <form id="settingsForm" class="settings-form" novalidate>
+        <div id="settingsFields"></div>
+        <p id="settingsError" class="form-error" role="alert" hidden></p>
+        <div class="modal-actions modal-actions-split">
+          <button type="button" id="resetUrlsBtn" class="btn-modal-ghost">恢复默认链接</button>
+          <div class="modal-actions-right">
+            <button type="button" data-close-modal="settingsModal" class="btn-modal-ghost">取消</button>
+            <button type="submit" class="btn-modal-primary">保存设置</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 弹窗 6：历史记录列表 -->
+  <div id="historyModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle" hidden>
+    <div class="modal-card modal-card-lg">
+      <button type="button" class="modal-close-x" data-close-modal="historyModal" aria-label="关闭历史记录弹窗">×</button>
+      <div class="history-header">
+        <div>
+          <h3 id="historyModalTitle" class="modal-title">历史测评记录</h3>
+          <p class="modal-desc">已归档的被试记录保存在本机浏览器中，可单条导出或打包导出全部记录。</p>
+        </div>
+      </div>
+      <div id="historyListContainer" class="history-list-container"></div>
+      <div class="modal-actions modal-actions-split">
+        <button type="button" id="clearHistoryBtn" class="btn-modal-danger-outline">清空全部历史</button>
+        <div class="modal-actions-right">
+          <button type="button" id="historyExportAllBtn" class="btn-modal-secondary">导出全部 CSV</button>
+          <button type="button" data-close-modal="historyModal" class="btn-modal-primary">关闭</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
