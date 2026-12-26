@@ -27,10 +27,12 @@ ef-portal/
 
 | 任务标识 | 中文名称 | 默认 psyexp.online 链接 |
 | :--- | :--- | :--- |
-| `Flanker` | 小鱼方向大挑战 | `https://psyexp.online/exp?username=EFexam&name=flanker-PAD` |
+| `Flanker` | 小鱼方向大挑战 | `https://www.psyexp.online/exp?username=EFexam&name=flanker-PAD` |
 | `Corsi_Block_Tapping` | 魔法积木记忆 | `https://www.psyexp.online/exp?username=EFexam&name=Corsi_Block_Tapping_Task-PAD` |
 | `Wisconsin_Card_Sorting` | 奇妙卡片分类 | `https://www.psyexp.online/exp?username=EFexam&name=Wisconsin_Card_Sorting_Test-PAD` |
 | `Go/No-Go` | 快手小反应 | `https://www.psyexp.online/exp?username=EFexam&name=GoNoGo-PAD` |
+
+> **提示**：`psyexp.online` 裸域名可能出现证书告警及 `HTTP 418` 错误，请务必使用带 `www.` 的 `https://www.psyexp.online/...` 地址。门户程序也会自动将缺少 `www.` 的 `psyexp.online` 链接规范化为 `https://www.psyexp.online/...`。
 
 ## 如何修改游戏链接
 

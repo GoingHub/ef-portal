@@ -28,7 +28,7 @@ window.EF_TASKS_CONFIG = [
     shortEn: 'Flanker',
     domain: '侧抑制任务',
     stepsHint: '包含练习 + 正式挑战 · 看清中间小鱼游向哪边',
-    url: 'https://psyexp.online/exp?username=EFexam&name=flanker-PAD',
+    url: 'https://www.psyexp.online/exp?username=EFexam&name=flanker-PAD',
     theme: 'ocean',
   },
   {

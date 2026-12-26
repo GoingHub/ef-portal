@@ -135,6 +135,11 @@
     return String(url || '').trim();
   }
 
+  function normalizePsyexpUrl(url) {
+    const clean = sanitizeUrl(url);
+    return clean.replace(/^https?:\/\/psyexp\.online(\/|$)/i, 'https://www.psyexp.online$1');
+  }
+
   function isValidHttpUrl(url) {
     return /^https?:\/\/\S+$/i.test(sanitizeUrl(url));
   }
@@ -429,15 +434,15 @@
    * 链接与存储管理
    * ====================================================================== */
   function getEffectiveUrl(task) {
-    const custom = sanitizeUrl(urlOverrides[task.id]);
+    const custom = normalizePsyexpUrl(urlOverrides[task.id]);
     if (custom && isValidHttpUrl(custom)) return custom;
-    return sanitizeUrl(task.url);
+    return normalizePsyexpUrl(task.url);
   }
 
   function hasActiveOverrides() {
     return TASKS.some((t) => {
-      const custom = sanitizeUrl(urlOverrides[t.id]);
-      return Boolean(custom && custom !== sanitizeUrl(t.url));
+      const custom = normalizePsyexpUrl(urlOverrides[t.id]);
+      return Boolean(custom && custom !== normalizePsyexpUrl(t.url));
     });
   }
 
@@ -669,12 +674,13 @@
       let statusStripHtml = '';
       let actionsHtml = '';
 
+      const effectiveUrl = getEffectiveUrl(task);
       if (st.status === 'not_started') {
         actionsHtml = `
-          <button type="button" class="btn-start-task" data-action="start" data-task-id="${escapeHtml(task.id)}">
+          <a class="btn-start-task" href="${escapeHtml(effectiveUrl)}" target="_blank" rel="noopener noreferrer" data-action="start" data-task-id="${escapeHtml(task.id)}">
             <span>开始挑战</span>
             <span aria-hidden="true">▶</span>
-          </button>
+          </a>
         `;
       } else if (st.status === 'in_progress') {
         badgeHtml = `<span class="status-badge badge-in-progress">正在挑战中…</span>`;
@@ -690,9 +696,9 @@
           <button type="button" class="btn-checkin-task" data-action="checkin" data-task-id="${escapeHtml(task.id)}">
             <span>完成打卡 ⭐</span>
           </button>
-          <button type="button" class="btn-reopen-task" data-action="reopen" data-task-id="${escapeHtml(task.id)}" title="在新标签页再次打开游戏">
+          <a class="btn-reopen-task" href="${escapeHtml(effectiveUrl)}" target="_blank" rel="noopener noreferrer" data-action="reopen" data-task-id="${escapeHtml(task.id)}" title="在新标签页再次打开游戏">
             <span>再次打开游戏 ↗</span>
-          </button>
+          </a>
         `;
       } else {
         badgeHtml = `<span class="status-badge badge-completed">已完成 ⭐</span>`;
@@ -793,13 +799,23 @@
     return true;
   }
 
-  function handleStartTask(taskId) {
+  function handleStartTask(taskId, event) {
     const task = TASKS.find((t) => t.id === taskId);
-    if (!task) return;
-    if (!requireSubjectId()) return;
+    if (!task) {
+      if (event) event.preventDefault();
+      return;
+    }
+    if (!requireSubjectId()) {
+      if (event) event.preventDefault();
+      return;
+    }
 
-    const opened = openTaskExternalUrl(task);
-    if (!opened) return;
+    const url = getEffectiveUrl(task);
+    if (!isValidHttpUrl(url)) {
+      if (event) event.preventDefault();
+      showToast('该任务链接格式不正确，请在右上角「主试设置」中检查。', 'warning', 3400);
+      return;
+    }
 
     const now = Date.now();
     state.tasks[task.id] = {
@@ -812,16 +828,26 @@
     };
     state.exportedCurrent = false;
     persistState();
-    renderAll();
-    showToast(`已打开「${task.childTitle}」，完成后记得回来点「完成打卡 ⭐」哦！`, 'info', 3000);
+    // 延迟重渲染，确保原生 <a> 标签完成新标签页跳转后再替换 DOM
+    setTimeout(() => {
+      renderAll();
+      showToast(`已打开「${task.childTitle}」，完成后记得回来点「完成打卡 ⭐」哦！`, 'info', 3000);
+    }, 0);
   }
 
-  function handleReopenTask(taskId) {
+  function handleReopenTask(taskId, event) {
     const task = TASKS.find((t) => t.id === taskId);
-    if (!task) return;
-    if (openTaskExternalUrl(task)) {
-      showToast(`已在新标签页再次打开「${task.childTitle}」`, 'info', 2200);
+    if (!task) {
+      if (event) event.preventDefault();
+      return;
     }
+    const url = getEffectiveUrl(task);
+    if (!isValidHttpUrl(url)) {
+      if (event) event.preventDefault();
+      showToast('该任务链接格式不正确，请在右上角「主试设置」中检查。', 'warning', 3400);
+      return;
+    }
+    showToast(`已在新标签页再次打开「${task.childTitle}」`, 'info', 2200);
   }
 
   function handleCheckinPrompt(taskId) {
@@ -869,6 +895,9 @@
     const task = TASKS.find((t) => t.id === taskId);
     if (!task) return;
     activeReenterTaskId = taskId;
+    const effectiveUrl = getEffectiveUrl(task);
+    el.reenterOpenOnlyBtn.setAttribute('href', effectiveUrl);
+    el.reenterResetBtn.setAttribute('href', effectiveUrl);
     el.reenterModalTitle.textContent = `重新进入「${task.childTitle}」`;
     el.reenterModalDesc.textContent = '请选择只是重新打开游戏页面查看，还是清空本次打卡时间并重新计时重测：';
     openModal(el.reenterModal);
@@ -1057,7 +1086,7 @@
     const nextOverrides = {};
     for (const input of inputs) {
       const taskId = input.getAttribute('data-task-id');
-      const val = sanitizeUrl(input.value);
+      const val = normalizePsyexpUrl(input.value);
       const task = TASKS.find((t) => t.id === taskId);
       if (!isValidHttpUrl(val)) {
         el.settingsError.textContent = `「${task ? task.childTitle : taskId}」的链接格式不正确，必须以 http:// 或 https:// 开头。`;
@@ -1065,13 +1094,14 @@
         input.focus();
         return;
       }
-      if (task && val !== sanitizeUrl(task.url)) {
+      if (task && val !== normalizePsyexpUrl(task.url)) {
         nextOverrides[taskId] = val;
       }
     }
     urlOverrides = nextOverrides;
     persistOverrides();
     renderHeader();
+    renderTaskCards();
     closeModal(el.settingsModal);
     showToast('已保存链接设置（仅在当前浏览器生效）', 'success', 2400);
   }
@@ -1080,6 +1110,7 @@
     urlOverrides = {};
     persistOverrides();
     renderHeader();
+    renderTaskCards();
     openSettingsModal();
     showToast('已恢复 tasks-config.js 中的默认链接', 'info', 2400);
   }
@@ -1179,12 +1210,12 @@
 
     // 任务卡片事件委托
     el.tasksGrid.addEventListener('click', (e) => {
-      const btn = e.target.closest('button[data-action][data-task-id]');
-      if (!btn) return;
-      const action = btn.getAttribute('data-action');
-      const taskId = btn.getAttribute('data-task-id');
-      if (action === 'start') handleStartTask(taskId);
-      else if (action === 'reopen') handleReopenTask(taskId);
+      const target = e.target.closest('[data-action][data-task-id]');
+      if (!target) return;
+      const action = target.getAttribute('data-action');
+      const taskId = target.getAttribute('data-task-id');
+      if (action === 'start') handleStartTask(taskId, e);
+      else if (action === 'reopen') handleReopenTask(taskId, e);
       else if (action === 'checkin') handleCheckinPrompt(taskId);
       else if (action === 'reenter') handleReenterPrompt(taskId);
     });
@@ -1192,14 +1223,12 @@
     // 重新进入弹窗
     el.reenterOpenOnlyBtn.addEventListener('click', () => {
       const task = TASKS.find((t) => t.id === activeReenterTaskId);
-      closeModal(el.reenterModal);
-      if (task) openTaskExternalUrl(task);
+      if (!task || !isValidHttpUrl(getEffectiveUrl(task))) return;
+      setTimeout(() => closeModal(el.reenterModal), 0);
     });
     el.reenterResetBtn.addEventListener('click', () => {
       const task = TASKS.find((t) => t.id === activeReenterTaskId);
-      closeModal(el.reenterModal);
-      if (!task) return;
-      openTaskExternalUrl(task);
+      if (!task || !isValidHttpUrl(getEffectiveUrl(task))) return;
       const now = Date.now();
       state.tasks[task.id] = {
         status: 'in_progress',
@@ -1212,8 +1241,11 @@
       state.exportedCurrent = false;
       state.celebrationShown = false;
       persistState();
-      renderAll();
-      showToast(`已重置「${task.childTitle}」并重新开始计时`, 'info', 2600);
+      setTimeout(() => {
+        closeModal(el.reenterModal);
+        renderAll();
+        showToast(`已重置「${task.childTitle}」并重新开始计时`, 'info', 2600);
+      }, 0);
     });
 
     // 导出按钮

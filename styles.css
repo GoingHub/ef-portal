@@ -839,6 +839,7 @@ input:focus-visible {
   align-items: center;
   justify-content: center;
   gap: 10px;
+  text-decoration: none;
   box-shadow: 0 5px 0 var(--card-accent-dark), 0 10px 18px color-mix(in srgb, var(--card-accent) 28%, transparent);
   transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease, filter 0.14s ease;
 }
@@ -893,6 +894,7 @@ input:focus-visible {
   align-items: center;
   justify-content: center;
   gap: 5px;
+  text-decoration: none;
   transition: transform 0.14s ease, background-color 0.14s ease;
 }
 
@@ -1276,6 +1278,7 @@ input:focus-visible {
   background: linear-gradient(180deg, #FFD24C 0%, #FFB020 100%);
   color: #5C3500;
   box-shadow: 0 4px 0 #D98200;
+  text-decoration: none;
 }
 
 .btn-modal-secondary {
@@ -1288,6 +1291,14 @@ input:focus-visible {
   background: #FFF1E6;
   border: 2px solid #F7C39B;
   color: #B45017;
+  text-decoration: none;
+}
+
+a.btn-modal-primary,
+a.btn-modal-warning {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .btn-modal-ghost {
